@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trading Bot Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-tertiary: #1a1a25;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0b0;
+            --accent-green: #00c853;
+            --accent-red: #ff1744;
+            --accent-blue: #2962ff;
+            --accent-purple: #7c4dff;
+            --border-color: #2a2a3a;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-red);
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.connected {
+            background: var(--accent-green);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid var(--border-color);
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent-blue);
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .stat-value.positive {
+            color: var(--accent-green);
+        }
+
+        .stat-value.negative {
+            color: var(--accent-red);
+        }
+
+        .stat-change {
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+        }
+
+        /* Engine Control */
+        .engine-control {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid var(--border-color);
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .engine-status {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .engine-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            background: var(--bg-tertiary);
+        }
+
+        .engine-indicator.active {
+            background: rgba(0, 200, 83, 0.1);
+            color: var(--accent-green);
+        }
+
+        .engine-indicator.inactive {
+            background: rgba(255, 23, 68, 0.1);
+            color: var(--accent-red);
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--accent-blue);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1a54e5;
+        }
+
+        .btn-success {
+            background: var(--accent-green);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #00a344;
+        }
+
+        .btn-danger {
+            background: var(--accent-red);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #d5003d;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Dashboard Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 1200px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-title {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .panel-body {
+            padding: 1rem;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        /* Tables */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th {
+            text-align: left;
+            padding: 0.75rem;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+
+        .data-table td {
+            padding: 0.75rem;
+            border-top: 1px solid var(--border-color);
+            font-size: 0.875rem;
+        }
+
+        .data-table tr:hover {
+            background: var(--bg-tertiary);
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-success {
+            background: rgba(0, 200, 83, 0.1);
+            color: var(--accent-green);
+        }
+
+        .badge-danger {
+            background: rgba(255, 23, 68, 0.1);
+            color: var(--accent-red);
+        }
+
+        .badge-warning {
+            background: rgba(255, 171, 0, 0.1);
+            color: #ffab00;
+        }
+
+        .badge-info {
+            background: rgba(41, 98, 255, 0.1);
+            color: var(--accent-blue);
+        }
+
+        /* Strategies Panel */
+        .strategy-card {
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .strategy-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .strategy-name {
+            font-weight: 600;
+        }
+
+        .strategy-params {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .param {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .param-value {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        /* Toggle Switch */
+        .toggle {
+            position: relative;
+            width: 48px;
+            height: 24px;
+        }
+
+        .toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--bg-primary);
+            transition: 0.3s;
+            border-radius: 24px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+
+        .toggle input:checked + .toggle-slider {
+            background: var(--accent-green);
+        }
+
+        .toggle input:checked + .toggle-slider:before {
+            transform: translateX(24px);
+        }
+
+        /* Activity Log */
+        .activity-item {
+            padding: 0.75rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        .activity-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.875rem;
+        }
+
+        .activity-content {
+            flex: 1;
+        }
+
+        .activity-title {
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .activity-time {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3a3a4a;
+        }
+
+        /* Signal Badge */
+        .signal {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .signal-buy {
+            background: rgba(0, 200, 83, 0.1);
+            color: var(--accent-green);
+        }
+
+        .signal-sell {
+            background: rgba(255, 23, 68, 0.1);
+            color: var(--accent-red);
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="logo">Trading Bot</div>
+        <div class="connection-status">
+            <div class="status-dot" id="connectionStatus"></div>
+            <span id="connectionText">Disconnected</span>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Total P&L</div>
+                <div class="stat-value" id="totalPnl">₹0.00</div>
+                <div class="stat-change" id="pnlChange">All time</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Today's P&L</div>
+                <div class="stat-value" id="todayPnl">₹0.00</div>
+                <div class="stat-change" id="todayChange">Today's trades</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Open Positions</div>
+                <div class="stat-value" id="openPositions">0</div>
+                <div class="stat-change">Active trades</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Win Rate</div>
+                <div class="stat-value" id="winRate">0%</div>
+                <div class="stat-change">Success rate</div>
+            </div>
+        </div>
+
+        <!-- Engine Control -->
+        <div class="engine-control">
+            <div class="engine-status">
+                <div class="engine-indicator" id="engineIndicator">
+                    <span id="engineStatusText">Engine Stopped</span>
+                </div>
+            </div>
+            <div>
+                <button class="btn btn-success" id="startBtn" onclick="startEngine()">
+                    <span>▶</span> Start Trading
+                </button>
+                <button class="btn btn-danger" id="stopBtn" onclick="stopEngine()" style="display: none;">
+                    <span>⏹</span> Stop Trading
+                </button>
+            </div>
+        </div>
+
+        <!-- Dashboard Grid -->
+        <div class="dashboard-grid">
+            <!-- Positions Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">Open Positions</div>
+                    <span class="badge badge-info" id="positionCount">0</span>
+                </div>
+                <div class="panel-body">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Symbol</th>
+                                <th>Qty</th>
+                                <th>Avg Price</th>
+                                <th>P&L</th>
+                            </tr>
+                        </thead>
+                        <tbody id="positionsTable">
+                            <tr>
+                                <td colspan="4" class="empty-state">No open positions</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Recent Trades Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">Recent Trades</div>
+                </div>
+                <div class="panel-body">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Symbol</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tradesTable">
+                            <tr>
+                                <td colspan="4" class="empty-state">No trades yet</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Strategies Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">Active Strategies</div>
+                </div>
+                <div class="panel-body" id="strategiesContainer">
+                    <!-- Strategies will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Activity Log Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">Live Activity</div>
+                </div>
+                <div class="panel-body" id="activityLog">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📊</div>
+                        <div>Activity will appear here</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // WebSocket connection
+        let ws = null;
+        let reconnectAttempts = 0;
+        const maxReconnectAttempts = 5;
+
+        // Data storage
+        let positions = [];
+        let trades = [];
+        let strategies = {};
+
+        // Connect to WebSocket
+        function connectWebSocket() {
+            const wsUrl = `ws://${window.location.host}/ws`;
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                console.log('WebSocket connected');
+                updateConnectionStatus(true);
+                reconnectAttempts = 0;
+
+                // Request initial data
+                sendMessage({ type: 'GET_STATUS' });
+                sendMessage({ type: 'GET_STRATEGIES' });
+            };
+
+            ws.onmessage = (event) => {
+                const message = JSON.parse(event.data);
+                handleMessage(message);
+            };
+
+            ws.onclose = () => {
+                console.log('WebSocket disconnected');
+                updateConnectionStatus(false);
+
+                // Attempt reconnection
+                if (reconnectAttempts < maxReconnectAttempts) {
+                    reconnectAttempts++;
+                    setTimeout(connectWebSocket, 3000);
+                }
+            };
+
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+            };
+        }
+
+        // Send message to server
+        function sendMessage(data) {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify(data));
+            }
+        }
+
+        // Handle incoming messages
+        function handleMessage(message) {
+            switch (message.type) {
+                case 'INITIAL_STATE':
+                    updateDashboard(message.data);
+                    break;
+
+                case 'ENGINE_STATUS':
+                    updateEngineStatus(message.data);
+                    break;
+
+                case 'POSITIONS_UPDATE':
+                    updatePositions(message.data);
+                    break;
+
+                case 'STRATEGIES_UPDATE':
+                    updateStrategies(message.data);
+                    break;
+
+                case 'TRADE_EVENT':
+                    handleTradeEvent(message.data);
+                    break;
+
+                case 'SIGNAL':
+                    handleSignal(message.data);
+                    break;
+
+                case 'ORDER_FILLED':
+                    addActivity('✅', `Order filled: ${message.data.trade.symbol}`, 'success');
+                    break;
+
+                case 'ORDER_FAILED':
+                    addActivity('❌', `Order failed: ${message.data.reason}`, 'error');
+                    break;
+            }
+        }
+
+        // Update connection status
+        function updateConnectionStatus(connected) {
+            const statusDot = document.getElementById('connectionStatus');
+            const statusText = document.getElementById('connectionText');
+
+            if (connected) {
+                statusDot.classList.add('connected');
+                statusText.textContent = 'Live';
+            } else {
+                statusDot.classList.remove('connected');
+                statusText.textContent = 'Disconnected';
+            }
+        }
+
+        // Update dashboard with initial state
+        function updateDashboard(data) {
+            updateEngineStatus({ active: data.engine_active });
+            updatePositions(data.positions);
+
+            document.getElementById('totalPnl').textContent = formatCurrency(data.total_pnl);
+            document.getElementById('todayPnl').textContent = formatCurrency(data.daily_pnl);
+            document.getElementById('openPositions').textContent = data.open_positions_count;
+
+            // Color coding
+            document.getElementById('totalPnl').className = 'stat-value ' + (data.total_pnl >= 0 ? 'positive' : 'negative');
+            document.getElementById('todayPnl').className = 'stat-value ' + (data.daily_pnl >= 0 ? 'positive' : 'negative');
+        }
+
+        // Update engine status
+        function updateEngineStatus(data) {
+            const indicator = document.getElementById('engineIndicator');
+            const statusText = document.getElementById('engineStatusText');
+            const startBtn = document.getElementById('startBtn');
+            const stopBtn = document.getElementById('stopBtn');
+
+            if (data.active) {
+                indicator.classList.add('active');
+                indicator.classList.remove('inactive');
+                statusText.textContent = 'Engine Running';
+                startBtn.style.display = 'none';
+                stopBtn.style.display = 'inline-flex';
+            } else {
+                indicator.classList.remove('active');
+                indicator.classList.add('inactive');
+                statusText.textContent = 'Engine Stopped';
+                startBtn.style.display = 'inline-flex';
+                stopBtn.style.display = 'none';
+            }
+        }
+
+        // Update positions table
+        function updatePositions(data) {
+            positions = data;
+            const tbody = document.getElementById('positionsTable');
+            const count = document.getElementById('positionCount');
+
+            count.textContent = positions.length;
+
+            if (positions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="empty-state">No open positions</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = positions.map(pos => `
+                <tr>
+                    <td><strong>${pos.symbol}</strong></td>
+                    <td>${pos.quantity}</td>
+                    <td>₹${pos.avg_price.toFixed(2)}</td>
+                    <td class="${pos.unrealized_pnl >= 0 ? 'positive' : 'negative'}">
+                        ${pos.unrealized_pnl >= 0 ? '+' : ''}₹${pos.unrealized_pnl.toFixed(2)}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Update strategies
+        function updateStrategies(data) {
+            strategies = data;
+            const container = document.getElementById('strategiesContainer');
+
+            if (Object.keys(strategies).length === 0) {
+                container.innerHTML = '<div class="empty-state">No strategies configured</div>';
+                return;
+            }
+
+            container.innerHTML = Object.entries(strategies).map(([name, strategy]) => `
+                <div class="strategy-card">
+                    <div class="strategy-header">
+                        <div class="strategy-name">${name}</div>
+                        <label class="toggle">
+                            <input type="checkbox" ${strategy.is_active ? 'checked' : ''}
+                                onchange="toggleStrategy('${name}')">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="strategy-params">
+                        ${Object.entries(strategy.parameters).map(([key, value]) => `
+                            <div class="param">
+                                <div>${key}</div>
+                                <div class="param-value">${value}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Handle trade events
+        function handleTradeEvent(data) {
+            if (data.type === 'ORDER_PLACED') {
+                const trade = data.trade;
+                addActivity(
+                    trade.transaction_type === 'BUY' ? '🟢' : '🔴',
+                    `${trade.transaction_type} order placed for ${trade.symbol}`,
+                    'info'
+                );
+            }
+        }
+
+        // Handle signals
+        function handleSignal(data) {
+            const signalClass = data.signal_type === 'BUY' ? 'signal-buy' : 'signal-sell';
+            addActivity(
+                data.signal_type === 'BUY' ? '📈' : '📉',
+                `Signal: <span class="signal ${signalClass}">${data.signal_type}</span> ${data.symbol} @ ₹${data.price.toFixed(2)}`,
+                'info'
+            );
+        }
+
+        // Add activity log entry
+        function addActivity(icon, content, type) {
+            const container = document.getElementById('activityLog');
+            const time = new Date().toLocaleTimeString();
+
+            const div = document.createElement('div');
+            div.className = 'activity-item';
+            div.innerHTML = `
+                <div class="activity-icon">${icon}</div>
+                <div class="activity-content">
+                    <div class="activity-title">${content}</div>
+                    <div class="activity-time">${time}</div>
+                </div>
+            `;
+
+            // Remove empty state if exists
+            if (container.querySelector('.empty-state')) {
+                container.innerHTML = '';
+            }
+
+            container.insertBefore(div, container.firstChild);
+
+            // Keep only last 50 activities
+            while (container.children.length > 50) {
+                container.removeChild(container.lastChild);
+            }
+        }
+
+        // Format currency
+        function formatCurrency(value) {
+            return '₹' + (value || 0).toFixed(2);
+        }
+
+        // Engine controls
+        function startEngine() {
+            sendMessage({ type: 'START_ENGINE' });
+            addActivity('▶️', 'Starting trading engine...', 'info');
+        }
+
+        function stopEngine() {
+            sendMessage({ type: 'STOP_ENGINE' });
+            addActivity('⏹️', 'Stopping trading engine...', 'info');
+        }
+
+        function toggleStrategy(strategyName) {
+            sendMessage({
+                type: 'TOGGLE_STRATEGY',
+                strategy_name: strategyName
+            });
+        }
+
+        // Fetch performance data
+        async function fetchPerformance() {
+            try {
+                const response = await fetch('/api/performance/summary');
+                const data = await response.json();
+
+                document.getElementById('winRate').textContent = data.win_rate + '%';
+            } catch (error) {
+                console.error('Error fetching performance:', error);
+            }
+        }
+
+        // Initialize
+        connectWebSocket();
+        fetchPerformance();
+
+        // Refresh performance every 30 seconds
+        setInterval(fetchPerformance, 30000);
+    </script>
+</body>
+</html>
